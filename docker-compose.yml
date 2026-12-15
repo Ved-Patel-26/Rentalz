@@ -17,5 +17,19 @@ services:
       timeout: 5s
       retries: 10
 
+  web:
+    build: .
+    image: rentalz-web:basic
+    container_name: rentalz-web
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/rentalz
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   rentalz_pgdata:
+
