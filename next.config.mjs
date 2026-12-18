@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
   devIndicators: false,
   experimental: {
     agentUpgrade: 'security',
@@ -13,3 +14,4 @@ const nextConfig = {
 }
 
 export default nextConfig
+
