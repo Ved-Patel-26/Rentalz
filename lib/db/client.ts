@@ -2,9 +2,6 @@ import { Pool } from 'pg'
 import type { QueryResult, QueryResultRow } from 'pg'
 import type { Vehicle } from '@/types/vehicle'
 
-const connectionString =
-  process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/rentalz'
-
 // Daily rates in Indian rupees.
 const SEED_VEHICLES: Vehicle[] = [
   { id: '1', name: 'Porsche 911 Carrera', type: 'Sports car', price: 28000, rating: 4.9, seats: 2, fuel: 'Petrol', image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=900&q=85', accent: 'Midnight blue', available: true, description: 'Iconic sports car with breathtaking performance and timeless design. Perfect for an exhilarating drive.' },
@@ -35,15 +32,23 @@ const LEGACY_USD_PRICES: Record<string, number> = {
 
 const globalForDb = globalThis as unknown as { __rentalzPool?: Pool }
 
-export const pool =
-  globalForDb.__rentalzPool ?? new Pool({ connectionString, max: 10 })
-
-if (process.env.NODE_ENV !== 'production') {
-  globalForDb.__rentalzPool = pool
+// Created on first use, not at module load: Next.js imports route modules while
+// collecting page data during `next build`, where no database is available.
+function getPool(): Pool {
+  if (!globalForDb.__rentalzPool) {
+    const connectionString = process.env.DATABASE_URL
+    if (!connectionString) {
+      throw new Error(
+        'DATABASE_URL is not set. Copy .env.example to .env and configure your database credentials.'
+      )
+    }
+    globalForDb.__rentalzPool = new Pool({ connectionString, max: 10 })
+  }
+  return globalForDb.__rentalzPool
 }
 
 async function initSchema() {
-  await pool.query(`
+  await getPool().query(`
     CREATE TABLE IF NOT EXISTS vehicles (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -125,7 +130,7 @@ async function initSchema() {
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
   `)
 
-  const client = await pool.connect()
+  const client = await getPool().connect()
   try {
     await client.query('BEGIN')
     for (const vehicle of SEED_VEHICLES) {
@@ -217,5 +222,5 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   values: unknown[] = []
 ): Promise<QueryResult<T>> {
   await ready()
-  return pool.query<T>(text, values)
+  return getPool().query<T>(text, values)
 }

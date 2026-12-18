@@ -84,14 +84,19 @@ pnpm install
 Create a local environment file from the example:
 
 ```bash
-cp .env.example .env.local
+cp .env.example .env
 ```
 
-Update `.env.local` as needed:
+Set your local credentials in `.env` (this file is gitignored and is the only place passwords are stored):
 
 ```env
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/rentalz
+POSTGRES_DB=rentalz
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=changeme
+DATABASE_URL=postgres://postgres:changeme@localhost:5432/rentalz
 ```
+
+`docker-compose.yml` reads the `POSTGRES_*` values from `.env`, and the Next.js app reads `DATABASE_URL` from the same file. Keep the password in both variables in sync.
 
 ### 3. Start the database
 
@@ -124,11 +129,14 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 | Variable | Description | Example |
 | --- | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string used by the app | `postgres://postgres:postgres@localhost:5432/rentalz` |
+| `POSTGRES_DB` | Database created by the local Docker container | `rentalz` |
+| `POSTGRES_USER` | Database user created by the local Docker container | `postgres` |
+| `POSTGRES_PASSWORD` | Password for that user (keep it in `.env`, never commit it) | `changeme` |
+| `DATABASE_URL` | PostgreSQL connection string used by the app | `postgres://postgres:changeme@localhost:5432/rentalz` |
 
 ## Database Notes
 
-- The local Docker setup creates a `rentalz` database with the default `postgres` / `postgres` credentials.
+- The local Docker setup creates a `rentalz` database using the `POSTGRES_USER` and `POSTGRES_PASSWORD` values from `.env`.
 - Database tables are initialized automatically by the app on first use (see `lib/db/client.ts`).
 
 ## Deployment
